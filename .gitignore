@@ -1,0 +1,8 @@
+out/*
+!out/.gitkeep
+__pycache__/
+*.pyc
+*.FCStd
+*.FCStd1
+*.FCBak
+.DS_Store
