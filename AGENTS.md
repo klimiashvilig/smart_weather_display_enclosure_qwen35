@@ -8,3 +8,5 @@ Full design: docs/design.md. Reference only; do not re-read it unless a prompt t
 - Never edit cad/params.py or docs/design.md unless a prompt says so.
 - If a requirement cannot be met, stop and report it. Do not invent dimensions.
 - After each prompt: run the script, show its printed output, then make one commit named "P<n>: <short title>".
+- Every cad script starts with: import os, sys / sys.path.insert(0, os.getcwd()) / from cad.params import * / from cad.helpers import *. Run scripts from the project root with the FreeCAD command written in README.md.
+- Use the functions in cad/helpers.py (block, rbox, cyl, cut_all, fuse_all, chamfer_edges, fillet_edges, report, export). Do not re-implement them inside part scripts.
