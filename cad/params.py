@@ -34,7 +34,7 @@ BTN_D, BTN_CB_D, BTN_CB_DEPTH = 4.2, 5.8, 1.6
 USB_Y = -16.0                                     # USB-C in the left wall (X = -OUT_W/2), axis along X
 USB_THRU = (9.8, 3.9)                             # (Y size, Z size)
 USB_FUNNEL = (14.0, 6.5, 4.0)                     # (Y size, Z size, depth)
-VENT_X, VENT_N, VENT_W, VENT_L, VENT_PITCH, VENT_Z0 = 30.0, 4, 1.2, 6.0, 3.0, 6.0   # bottom wall slots, through Y
+VENT_X, VENT_N, VENT_W, VENT_L, VENT_PITCH, VENT_Z0 = 30.0, 4, 1.2, 5.5, 3.0, 6.0   # bottom wall slots, through Y
 
 # --- rear cover (P2) ---
 PLUG_CLR, PLUG_WALL, PLUG_H = 0.15, 1.6, 2.0

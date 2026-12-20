@@ -40,5 +40,69 @@ def apply_window(shape):
     return cut_all(shape, [land, bevel])
 
 
+def add_internals(shape):
+    """Fuse the 4 PCB bosses and the 2 locating pins onto the tray in ONE
+    fuse_all call, then cut the 4 cover-screw pilot holes in ONE cut_all
+    call."""
+    corners = [(sx, sy) for sx in (-1, 1) for sy in (-1, 1)]
+    pin_corners = [(-1, 1), (1, -1)]
+    added = []
+    for sx, sy in corners:
+        added.append(cyl(BOSS_D, (sx * HOLE_X, sy * HOLE_Y, PLATE_T),
+                         (sx * HOLE_X, sy * HOLE_Y, Z_PCB_F)))
+    for sx, sy in pin_corners:
+        added.append(cyl(PIN_D, (sx * HOLE_X, sy * HOLE_Y, PLATE_T),
+                         (sx * HOLE_X, sy * HOLE_Y, PIN_TOP_Z)))
+    shape = fuse_all([shape] + added)
+    pilots = [cyl(SCR_PILOT, (sx * SCR_X, sy * SCR_Y, Z_SPLIT - SCR_DEPTH),
+                  (sx * SCR_X, sy * SCR_Y, Z_SPLIT + OVERSHOOT))
+              for sx, sy in corners]
+    return cut_all(shape, pilots)
+
+
+def add_ports(shape):
+    """Cut the button bores and counterbores (right wall), the USB-C throat
+    and funnel (left wall) and the bottom vent slots, in ONE cut_all call."""
+    tools = []
+    for y in BTN_Y:
+        tools.append(cyl(BTN_D, (CAV_W / 2 - OVERSHOOT, y, MID_Z),
+                         (OUT_W / 2 + OVERSHOOT, y, MID_Z)))
+        tools.append(cyl(BTN_CB_D, (OUT_W / 2 - BTN_CB_DEPTH, y, MID_Z),
+                         (OUT_W / 2 + OVERSHOOT, y, MID_Z)))
+    tools.append(block(-OUT_W / 2 - OVERSHOOT, -CAV_W / 2 + OVERSHOOT,
+                       USB_Y - USB_THRU[0] / 2, USB_Y + USB_THRU[0] / 2,
+                       MID_Z - USB_THRU[1] / 2, MID_Z + USB_THRU[1] / 2))
+    tools.append(block(-OUT_W / 2 - OVERSHOOT, -OUT_W / 2 + USB_FUNNEL[2],
+                       USB_Y - USB_FUNNEL[0] / 2, USB_Y + USB_FUNNEL[0] / 2,
+                       MID_Z - USB_FUNNEL[1] / 2, MID_Z + USB_FUNNEL[1] / 2))
+    for i in range(VENT_N):
+        vx = VENT_X + (i - (VENT_N - 1) / 2) * VENT_PITCH
+        tools.append(block(vx - VENT_W / 2, vx + VENT_W / 2,
+                           -OUT_H / 2 - OVERSHOOT, -CAV_H / 2 + OVERSHOOT,
+                           VENT_Z0, VENT_Z0 + VENT_L))
+    return cut_all(shape, tools)
+
+
+def apply_chamfers(shape):
+    """Chamfer the outer outline loop (EDGE_CH) at the front face (Z = 0)
+    and at the rim (Z = Z_SPLIT) in ONE chamfer_edges call. Window and
+    cavity edges are untouched."""
+    def pick(e):
+        b = e.BoundBox
+        at_front = abs(b.ZMin) < 1e-6 and abs(b.ZMax) < 1e-6
+        at_rim = abs(b.ZMin - Z_SPLIT) < 1e-6 and abs(b.ZMax - Z_SPLIT) < 1e-6
+        if not (at_front or at_rim):
+            return False
+        c = e.CenterOfMass
+        if abs(abs(c.x) - OUT_W / 2) < 1e-6 or abs(abs(c.y) - OUT_H / 2) < 1e-6:
+            return True
+        try:
+            radius = e.Curve.Radius
+        except Exception:
+            return False
+        return abs(radius - OUT_R) < 1e-6
+    return chamfer_edges(shape, EDGE_CH, pick)
+
+
 def build_frame():
-    return apply_window(frame_body())
+    return apply_chamfers(add_ports(add_internals(apply_window(frame_body()))))
